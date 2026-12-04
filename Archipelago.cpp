@@ -301,6 +301,7 @@ void AP_Shutdown() {
     map_slotdata_callback_int.clear();
     map_slotdata_callback_raw.clear();
     map_slotdata_callback_mapintint.clear();
+    datapkg_outdated_games.clear();
     sp_ap_root = Json::objectValue;
 }
 
@@ -408,6 +409,11 @@ void AP_UpdateTags(std::vector<std::string> const& tags)
         req_t[0]["tags"].append(tag);
     }
     APSend(writer.write(req_t));
+}
+
+void AP_SetDataPackageCacheDir(std::string const& path)
+{
+    datapkg_cache_dir = path;
 }
 
 void AP_StoryComplete() {
@@ -728,7 +734,11 @@ void AP_RegisterBouncedCallback(std::function<void(AP_Bounce)> f_bounced) {
 
 void AP_Init_Generic() {
     ap_player_name_hash = std::hash<std::string>{}(ap_player_name);
-    std::filesystem::create_directory(datapkg_cache_dir);
+    std::error_code ec;
+    std::filesystem::create_directory(datapkg_cache_dir, ec);
+    if (ec) {
+        logfunc("AP: Warning: could not create data package cache directory '" + datapkg_cache_dir.string() + "': " + ec.message());
+    }
 }
 
 bool parse_response(std::string msg, std::string &request) {
